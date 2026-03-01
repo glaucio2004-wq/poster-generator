@@ -1,40 +1,75 @@
 "use client";
 
 import { useState } from "react";
+import pica from "pica";
 
 export default function Home() {
-  const [image, setImage] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleImage = async (file: File) => {
+    setLoading(true);
+
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+
+    await new Promise((resolve) => {
+      img.onload = resolve;
+    });
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Limite seguro para imagens gigantes
+    const maxSize = 8000;
+
+    let width = img.width;
+    let height = img.height;
+
+    if (width > maxSize || height > maxSize) {
+      const scale = Math.min(maxSize / width, maxSize / height);
+      width = width * scale;
+      height = height * scale;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+
+    const picaInstance = pica();
+    await picaInstance.resize(img, canvas);
+
+    if (ctx) {
+      ctx.drawImage(canvas, 0, 0);
+    }
+
+    setLoading(false);
+    alert("Imagem processada com suporte profissional!");
+  };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-pink-500 via-purple-500 to-blue-500 flex items-center justify-center p-6">
-      <div className="bg-white rounded-3xl shadow-2xl p-10 w-full max-w-2xl">
-        
-        <h1 className="text-4xl font-bold text-center mb-6 bg-gradient-to-r from-pink-500 to-purple-600 bg-clip-text text-transparent">
-          🎨 Poster Generator Criativo
+    <main className="min-h-screen bg-white flex items-center justify-center p-6">
+      <div className="max-w-xl w-full border rounded-xl p-8 shadow-lg">
+        <h1 className="text-3xl font-bold text-center mb-6">
+          Poster Generator
         </h1>
 
-        <p className="text-center text-gray-600 mb-8">
-          Transforme suas imagens em pôster gigante dividido em várias folhas A4
-        </p>
+        <input
+          type="file"
+          accept="image/*"
+          onChange={(e) =>
+            e.target.files && handleImage(e.target.files[0])
+          }
+          className="mb-6"
+        />
 
-        <div className="border-2 border-dashed border-purple-400 rounded-2xl p-8 text-center hover:bg-purple-50 transition">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setImage(e.target.files?.[0] || null)}
-            className="mb-4"
-          />
-          {image && (
-            <p className="text-green-600 font-medium">
-              ✅ {image.name} carregada com sucesso!
-            </p>
-          )}
-        </div>
+        {loading && (
+          <p className="text-blue-600 font-medium">
+            Processando imagem de alta resolução...
+          </p>
+        )}
 
-        <button className="mt-8 w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white py-4 rounded-2xl font-bold text-lg hover:scale-105 transition transform shadow-lg">
-          🚀 Gerar Poster
+        <button className="w-full bg-black text-white py-3 rounded-lg font-semibold">
+          Gerar Poster
         </button>
-
       </div>
     </main>
   );
